@@ -448,7 +448,7 @@ export default function ArticleDetail() {
                         ? (comment.user as { first_name?: string; last_name?: string; username?: string })
                         : null;
                       const displayName =
-                        (comment as any).guest_name ||
+                        comment.guest_name ||
                         (userObj?.first_name || userObj?.last_name
                           ? `${userObj.first_name ?? ""} ${userObj.last_name ?? ""}`.trim()
                           : userObj?.username) ||
@@ -502,7 +502,7 @@ export default function ArticleDetail() {
                                   ? (reply.user as { first_name?: string; last_name?: string; username?: string })
                                   : null;
                               const replyDisplayName =
-                                (reply as any).guest_name ||
+                                reply.guest_name ||
                                 (replyUserObj?.first_name || replyUserObj?.last_name
                                   ? `${replyUserObj.first_name ?? ""} ${replyUserObj.last_name ?? ""}`.trim()
                                   : replyUserObj?.username) ||

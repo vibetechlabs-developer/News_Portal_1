@@ -77,11 +77,6 @@ const CategoryPage = () => {
           <h1 className="headline-primary text-foreground">
             {categoryName}
           </h1>
-          {category?.description_en && (
-            <p className="text-muted-foreground mt-1 max-w-2xl">
-              {language === 'en' ? category.description_en : (category.description_gu || category.description_hi || category.description_en)}
-            </p>
-          )}
         </div>
 
         {loading ? (

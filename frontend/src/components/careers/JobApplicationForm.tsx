@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { JobPosting, careersAPI } from '@/lib/careersAPI';
 import { X, Upload, AlertCircle, CheckCircle } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface JobApplicationFormProps {
@@ -88,8 +89,10 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({ job, onC
         onClose();
         onSuccess?.();
       }, 2000);
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.detail || err.response?.data?.error || err.message;
+    } catch (err) {
+      const errorMsg = isAxiosError<{ detail?: string; error?: string }>(err)
+        ? err.response?.data?.detail || err.response?.data?.error || err.message
+        : String(err);
 
       // Provide user-friendly error messages
       let userFriendlyError = errorMsg;

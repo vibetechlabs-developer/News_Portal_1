@@ -244,20 +244,11 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# File upload settings - allow large files (PDFs, videos, reels, etc.)
-# These limits control how much of the *request body* Django will accept in memory.
-# Very large files are streamed to disk, but DATA_UPLOAD_MAX_MEMORY_SIZE must still
-# be high enough or Django/DRF will return 413 Request Entity Too Large.
-#
-# You can override the default (in megabytes) via environment variable:
-#   MAX_UPLOAD_MB=500
+# Keep Django's default 2.5 MB threshold for buffering uploads in memory.
+# Larger multipart requests use temporary files. MAX_UPLOAD_MB controls
+# the request data limit, which excludes multipart file contents.
 _max_upload_mb = config("MAX_UPLOAD_MB", default=500, cast=int)
-_max_upload_bytes = _max_upload_mb * 1024 * 1024
-
-# Files larger than this will be streamed to disk instead of kept in memory
-FILE_UPLOAD_MAX_MEMORY_SIZE = _max_upload_bytes
-# Maximum size for the entire request body before Django raises RequestDataTooBig
-DATA_UPLOAD_MAX_MEMORY_SIZE = _max_upload_bytes
+DATA_UPLOAD_MAX_MEMORY_SIZE = _max_upload_mb * 1024 * 1024
 # Increase field limit for large multipart forms (many form fields + files)
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
 
@@ -336,7 +327,7 @@ if not DEBUG:
         os.makedirs(_log_dir, exist_ok=True)
     except OSError:
         pass
-_use_file_logging = not DEBUG and os.path.isdir(_log_dir)
+_use_file_logging = not DEBUG and "test" not in sys.argv and os.path.isdir(_log_dir)
 
 LOGGING = {
     "version": 1,
@@ -411,6 +402,15 @@ if not DEBUG:
 else:
     # In local dev, avoid forced HTTPS redirect
     SECURE_SSL_REDIRECT = False
+
+if "test" in sys.argv:
+    SECURE_SSL_REDIRECT = False
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "news-portal-tests",
+        }
+    }
 
 # External Cricket API (RapidAPI or similar)
 # These settings allow the backend to proxy live cricket news/scores

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { careersAPI, JobPosting, JobApplication } from '@/lib/careersAPI';
 import { AlertCircle, CheckCircle, Loader, Plus, Edit2, Trash2, Eye, Download, Users } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const AdminComponent = () => {
@@ -46,7 +47,7 @@ const AdminComponent = () => {
       // Handle paginated response (results) or direct array
       const jobsData = response.data?.results || response.data || [];
       setJobs(Array.isArray(jobsData) ? jobsData : []);
-    } catch (err: any) {
+    } catch {
       setError(language === 'en' ? 'Failed to load job postings' : 'નોકરી પોસ્ટિંગ લોડ કરવામાં વિફળ');
       setJobs([]); // Set empty array on error
     } finally {
@@ -62,7 +63,7 @@ const AdminComponent = () => {
       // Handle paginated response (results) or direct array
       const appsData = response.data?.results || response.data || [];
       setApplications(Array.isArray(appsData) ? appsData : []);
-    } catch (err: any) {
+    } catch {
       setError(language === 'en' ? 'Failed to load applications' : 'અરજીઓ લોડ કરવામાં વિફળ');
       setApplications([]); // Set empty array on error
     } finally {
@@ -110,8 +111,8 @@ const AdminComponent = () => {
         deadline: '',
       });
       fetchJobs();
-    } catch (err: any) {
-      setError(err.response?.data?.detail || err.message);
+    } catch (err) {
+      setError(isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail || err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -123,8 +124,8 @@ const AdminComponent = () => {
         await careersAPI.deleteJob(jobId);
         setSuccess(language === 'en' ? 'Job deleted successfully' : 'નોકરી સફળતાપૂર્વક કાઢી નાખી');
         fetchJobs();
-      } catch (err: any) {
-        setError(err.response?.data?.detail || err.message);
+      } catch (err) {
+        setError(isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail || err.message : String(err));
       }
     }
   };
@@ -157,8 +158,8 @@ const AdminComponent = () => {
       await careersAPI.changeApplicationStatus(appId, newStatus);
       setSuccess(language === 'en' ? 'Status updated successfully' : 'સ્થિતિ સફળતાપૂર્વક અપડેટ કરી');
       fetchApplications();
-    } catch (err: any) {
-      setError(err.response?.data?.detail || err.message);
+    } catch (err) {
+      setError(isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail || err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -178,8 +179,8 @@ const AdminComponent = () => {
       setSuccess(language === 'en' ? 'Candidate approved and email sent successfully!' : 'ઉમેદવાર મંજૂર કરવામાં આવ્યો અને ઇમેઇલ સફળતાપૂર્વક મોકલવામાં આવ્યો!');
       setPendingAcceptance(null);
       fetchApplications();
-    } catch (err: any) {
-      setError(err.response?.data?.detail || err.message);
+    } catch (err) {
+      setError(isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail || err.message : String(err));
     } finally {
       setLoading(false);
     }

@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query";
 import {
   getArticles,
   getArticleBySlug,
@@ -25,7 +26,7 @@ export function useArticles(params?: Parameters<typeof getArticles>[0]) {
   return useApiQuery<ArticlesResponse, ["articles", typeof params]>(
     ["articles", params],
     () => getArticles(params),
-    { keepPreviousData: true }
+    { placeholderData: keepPreviousData }
   );
 }
 

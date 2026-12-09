@@ -81,9 +81,9 @@ class UserAppProfile(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=["location_permission_granted"]),
-            models.Index(fields=["device_platform"]),
-            models.Index(fields=["last_seen_at"]),
+            models.Index(fields=["location_permission_granted"], name="users_usera_locatio_03f612_idx"),
+            models.Index(fields=["device_platform"], name="users_usera_device__0ec695_idx"),
+            models.Index(fields=["last_seen_at"], name="users_usera_last_se_996dbf_idx"),
         ]
 
     def __str__(self) -> str:

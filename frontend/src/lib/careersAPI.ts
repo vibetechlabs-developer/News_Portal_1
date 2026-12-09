@@ -1,5 +1,6 @@
 // API endpoints and helper functions for careers
 import axios from '@/lib/axios';
+import type { AuthUser } from '@/lib/api';
 
 export interface JobPosting {
   id: number;
@@ -13,7 +14,7 @@ export interface JobPosting {
   job_type: string;
   category: string;
   status: string;
-  posted_by: any;
+  posted_by: AuthUser | null;
   created_at: string;
   updated_at: string;
   deadline: string | null;
@@ -30,6 +31,8 @@ export interface JobApplication {
   email: string;
   phone: string;
   full_name: string;
+  father_name?: string;
+  joining_date?: string | null;
   years_of_experience: number;
   cover_letter: string;
   skills: string;
@@ -55,7 +58,7 @@ export interface JobApplication {
 export interface ApplicationReview {
   id: number;
   application: number;
-  reviewed_by: any;
+  reviewed_by: AuthUser | null;
   rating: number;
   feedback: string;
   reviewed_at: string;
@@ -77,41 +80,41 @@ export interface Notification {
 // Job Postings
 export const careersAPI = {
   // Jobs
-  getJobPostings: (params?: any) => axios.get('/careers/job-postings/', { params }),
+  getJobPostings: (params?: Record<string, string | number | boolean>) => axios.get('/careers/job-postings/', { params }),
   getOpenPositions: () => axios.get('/careers/job-postings/open_positions/'),
   getJobById: (id: number) => axios.get(`/careers/job-postings/${id}/`),
-  createJob: (data: any) => axios.post('/careers/job-postings/', data),
-  updateJob: (id: number, data: any) => axios.patch(`/careers/job-postings/${id}/`, data),
+  createJob: (data: Partial<JobPosting>) => axios.post('/careers/job-postings/', data),
+  updateJob: (id: number, data: Partial<JobPosting>) => axios.patch(`/careers/job-postings/${id}/`, data),
   deleteJob: (id: number) => axios.delete(`/careers/job-postings/${id}/`),
   getJobApplications: (jobId: number) => axios.get(`/careers/job-postings/${jobId}/applications/`),
   getJobStatistics: (jobId: number) => axios.get(`/careers/job-postings/${jobId}/statistics/`),
 
   // Applications
-  getApplications: (params?: any) => axios.get('/careers/applications/', { params }),
+  getApplications: (params?: Record<string, string | number | boolean>) => axios.get('/careers/applications/', { params }),
   getApplicationById: (id: number) => axios.get(`/careers/applications/${id}/`),
-  submitApplication: (data: any) => {
+  submitApplication: (data: Record<string, string | number | Blob | null | undefined>) => {
     const formData = new FormData();
-    Object.keys(data).forEach(key => {
-      if (data[key] !== null && data[key] !== undefined) {
-        formData.append(key, data[key]);
+    Object.entries(data).forEach(([key, value]) => {
+      if (value != null) {
+        formData.append(key, value instanceof Blob ? value : String(value));
       }
     });
     return axios.post('/careers/applications/', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
-  updateApplication: (id: number, data: any) => axios.patch(`/careers/applications/${id}/`, data),
+  updateApplication: (id: number, data: Partial<JobApplication>) => axios.patch(`/careers/applications/${id}/`, data),
   deleteApplication: (id: number) => axios.delete(`/careers/applications/${id}/`),
-  getAllApplications: (params?: any) => axios.get('/careers/applications/all_applications/', { params }),
+  getAllApplications: (params?: Record<string, string | number | boolean>) => axios.get('/careers/applications/all_applications/', { params }),
   changeApplicationStatus: (id: number, status: string, extraData?: { joining_date?: string; father_name?: string; admin_notes?: string }) =>
     axios.post(`/careers/applications/${id}/change_status/`, { status, ...extraData }),
   downloadResume: (id: number) => axios.get(`/careers/applications/${id}/download_resume/`),
 
   // Reviews
-  getReviews: (params?: any) => axios.get('/careers/reviews/', { params }),
+  getReviews: (params?: Record<string, string | number | boolean>) => axios.get('/careers/reviews/', { params }),
   getReviewById: (id: number) => axios.get(`/careers/reviews/${id}/`),
-  createReview: (data: any) => axios.post('/careers/reviews/', data),
-  updateReview: (id: number, data: any) => axios.patch(`/careers/reviews/${id}/`, data),
+  createReview: (data: Partial<ApplicationReview>) => axios.post('/careers/reviews/', data),
+  updateReview: (id: number, data: Partial<ApplicationReview>) => axios.patch(`/careers/reviews/${id}/`, data),
   deleteReview: (id: number) => axios.delete(`/careers/reviews/${id}/`),
   getReviewsByRating: (rating: number) => axios.get(`/careers/reviews/by_rating/?rating=${rating}`),
 

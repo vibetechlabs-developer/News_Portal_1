@@ -67,6 +67,7 @@ export interface CommentItem {
     last_name?: string;
   } | null;
   parent: number | null;
+  guest_name?: string | null;
   video?: number;
   reel?: number;
   article?: number;
@@ -115,7 +116,7 @@ async function request<T>(input: RequestInfo | URL, options: RequestOptions = {}
     
     // Attempt to extract detailed error messages from Django REST framework
     if (data && typeof data === "object") {
-      const d = data as Record<string, any>;
+      const d = data as Record<string, unknown>;
       if (typeof d.detail === "string") {
         errorMessage = d.detail;
       } else if (typeof d.error === "string") {
@@ -1212,7 +1213,7 @@ export async function createSection(payload: SectionPayload): Promise<SectionIte
       formData.append(key, value instanceof File ? value : String(value));
     }
   });
-  return request(apiUrl("/news/sections/"), { method: "POST", auth: true, json: formData as any });
+  return request(apiUrl("/news/sections/"), { method: "POST", auth: true, json: formData });
 }
 
 export async function updateSection(slug: string, payload: Partial<SectionPayload>): Promise<SectionItem> {
@@ -1231,7 +1232,7 @@ export async function updateSection(slug: string, payload: Partial<SectionPayloa
       }
     }
   });
-  return request(apiUrl(`/news/sections/${slug}/`), { method: "PATCH", auth: true, json: formData as any });
+  return request(apiUrl(`/news/sections/${slug}/`), { method: "PATCH", auth: true, json: formData });
 }
 
 export async function deleteSection(slug: string): Promise<void> {

@@ -31,15 +31,15 @@ function normalizeCricketItems(payload: CricketNewsResponse | CricketNewsItem[] 
               ...story,
             };
             // Ensure id exists
-            if (mapped.id == null) mapped.id = (story as any).id ?? idx;
+            if (mapped.id == null) mapped.id = idx;
             // Map hline -> headline/title if not already present
-            if (!mapped.headline && (story as any).hline) {
-              mapped.headline = (story as any).hline as string;
+            if (!mapped.headline && story.hline) {
+              mapped.headline = story.hline;
             }
             // Map pubTime (epoch ms) -> publishedAt ISO string
-            if (!mapped.publishedAt && (story as any).pubTime) {
-              const ms = Number((story as any).pubTime);
-              if (Number.isFinite(ms)) {
+            if (!mapped.publishedAt && story.pubTime) {
+              const ms = Number(story.pubTime);
+              if (Number.isFinite(ms) && Math.abs(ms) <= 8.64e15) {
                 mapped.publishedAt = new Date(ms).toISOString();
               }
             }
@@ -56,7 +56,7 @@ function normalizeCricketItems(payload: CricketNewsResponse | CricketNewsItem[] 
       const title =
         (item.title as string) ||
         (item.headline as string) ||
-        ((item as any).hline as string) ||
+        item.hline ||
         (item.summary as string) ||
         (item.intro as string) ||
         "";
@@ -64,9 +64,9 @@ function normalizeCricketItems(payload: CricketNewsResponse | CricketNewsItem[] 
       const url = (item.url as string) || (item.link as string) || undefined;
       const image = (item.imageUrl as string) || (item.image as string) || undefined;
       let publishedAt = (item.publishedAt as string) || (item.pubDate as string) || undefined;
-      if (!publishedAt && typeof (item as any).pubTime !== "undefined") {
-        const ms = Number((item as any).pubTime);
-        if (Number.isFinite(ms)) {
+      if (!publishedAt && typeof item.pubTime !== "undefined") {
+        const ms = Number(item.pubTime);
+        if (Number.isFinite(ms) && Math.abs(ms) <= 8.64e15) {
           publishedAt = new Date(ms).toISOString();
         }
       }

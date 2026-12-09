@@ -31,7 +31,7 @@ const Careers = () => {
         setError(null);
         const response = await careersAPI.getOpenPositions();
         setJobs(response.data);
-      } catch (err: any) {
+      } catch (err) {
         console.error('Error fetching jobs:', err);
         setError(language === 'en' ? 'Failed to load job postings' : 'નોકરી પોસ્ટિંગ લોડ કરવામાં વિફળ');
       } finally {

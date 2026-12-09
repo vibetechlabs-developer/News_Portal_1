@@ -35,16 +35,13 @@ export function VideoPlayer({
   return (
     <div className={`aspect-video w-full overflow-hidden rounded-xl bg-black ${className}`}>
       <ReactPlayer
-        url={url}
+        src={url}
         controls={controls}
         playing={playing}
         width="100%"
         height="100%"
         onPlay={onPlay}
         onPause={onPause}
-        config={{
-          youtube: { playerVars: { modestbranding: 1 } },
-        }}
       />
     </div>
   );

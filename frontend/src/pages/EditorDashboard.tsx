@@ -52,7 +52,12 @@ import {
 function formatApiErrorDetails(err: ApiError): string {
   const data = err.data;
   if (!data) return err.message;
-  if (typeof data === "string") return data;
+  if (typeof data === "string") {
+    if (/^\s*<(?:!doctype\s+html\b|html\b)/i.test(data)) {
+      return `The server returned an error (HTTP ${err.status}).`;
+    }
+    return data;
+  }
   if (typeof data === "object") {
     try {
       // Common DRF shapes: { detail: "..." } or { field: ["msg"] }
@@ -276,7 +281,7 @@ const EditorDashboard = () => {
     return () => { cancelled = true; };
   }, [editSectionId]);
 
-  const handleAddTag = async (e: React.MouseEvent, isEditForm: boolean) => {
+  const handleAddTag = async (e: React.SyntheticEvent, isEditForm: boolean) => {
     e.preventDefault();
     if (!newTagName.trim()) return;
     setCreatingTag(true);
@@ -301,7 +306,7 @@ const EditorDashboard = () => {
     }
   };
 
-  const handleSaveEditTag = async (e: React.MouseEvent, isEditForm: boolean) => {
+  const handleSaveEditTag = async (e: React.SyntheticEvent, isEditForm: boolean) => {
     e.preventDefault();
     if (!editingTagId || !newTagName.trim()) return;
 
@@ -338,7 +343,7 @@ const EditorDashboard = () => {
     setNewTagName("");
   };
 
-  const handleDeleteTags = async (e: React.MouseEvent, isEditForm: boolean) => {
+  const handleDeleteTags = async (e: React.SyntheticEvent, isEditForm: boolean) => {
     e.preventDefault();
     const selectedIds = isEditForm ? editSelectedTagIds : selectedTagIds;
     if (selectedIds.length === 0) return;
@@ -373,7 +378,7 @@ const EditorDashboard = () => {
     }
   };
 
-  const handleEditTags = async (e: React.MouseEvent, isEditForm: boolean) => {
+  const handleEditTags = async (e: React.SyntheticEvent, isEditForm: boolean) => {
     e.preventDefault();
     const selectedIds = isEditForm ? editSelectedTagIds : selectedTagIds;
     if (selectedIds.length !== 1) {
@@ -563,7 +568,7 @@ const EditorDashboard = () => {
       setEditBreaking(!!a.is_breaking);
       setEditTop(!!a.is_top);
       setEditTrending(!!a.is_trending);
-      setEditEditorPick(!!(a as any).is_editor_pick);
+      setEditEditorPick(!!a.is_editor_pick);
       setEditViewCount(typeof a.view_count === "number" ? a.view_count : "");
       setEditLikesCount(typeof a.likes_count === "number" ? a.likes_count : "");
 
@@ -1123,9 +1128,9 @@ const EditorDashboard = () => {
                           if (e.key === "Enter") {
                             e.preventDefault();
                             if (editingTagId) {
-                              handleSaveEditTag(e as any, false);
+                              handleSaveEditTag(e, false);
                             } else {
-                              handleAddTag(e as any, false);
+                              handleAddTag(e, false);
                             }
                           }
                         }}
@@ -1716,9 +1721,9 @@ const EditorDashboard = () => {
                           if (e.key === "Enter") {
                             e.preventDefault();
                             if (editingTagId) {
-                                handleSaveEditTag(e as any, true);
+                                handleSaveEditTag(e, true);
                             } else {
-                                handleAddTag(e as any, true);
+                                handleAddTag(e, true);
                             }
                           }
                         }}

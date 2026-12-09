@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connections, transaction
 from django.db.models import F, Q, Count
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -14,7 +15,7 @@ from rest_framework import mixins, status, viewsets, serializers
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.views import APIView
 
 from backend.common.permissions import CONTENT_MANAGER_ROLES, IsEditorOrSuperAdmin, IsOwnerOrPrivileged, IsSuperAdmin
@@ -69,6 +70,32 @@ import logging
 import requests
 
 logger = logging.getLogger(__name__)
+clip_push_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="clip-push")
+
+
+class ClipStorageUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "The server could not store the media file. Please try again later."
+
+
+def _save_clip(serializer, **kwargs):
+    try:
+        with transaction.atomic():
+            return serializer.save(**kwargs)
+    except OSError as exc:
+        logger.exception("Could not save clip media")
+        raise ClipStorageUnavailable() from exc
+
+
+def _send_clip_push(clip, *senders):
+    try:
+        for send in senders:
+            try:
+                send(clip)
+            except Exception:
+                logger.exception("Failed to send %s for clip %s", send.__name__, clip.pk)
+    finally:
+        connections.close_all()
 
 
 def _create_news_notification(article):
@@ -128,6 +155,7 @@ def _send_web_push_for_article(article):
                 vapid_private_key=private_key,
                 vapid_claims={"sub": subject},
                 ttl=86400,
+                timeout=10,
             )
         except WebPushException as exc:
             status_code = getattr(getattr(exc, "response", None), "status_code", None)
@@ -204,6 +232,7 @@ def _send_web_push_for_video(video):
                 vapid_private_key=private_key,
                 vapid_claims={"sub": subject},
                 ttl=86400,
+                timeout=10,
             )
         except WebPushException as exc:
             status_code = getattr(getattr(exc, "response", None), "status_code", None)
@@ -217,8 +246,9 @@ def _send_web_push_for_video(video):
 def _notify_new_video(video):
     """Send all notification channels for a newly published video."""
     _create_video_notification(video)
-    _send_web_push_for_video(video)
-    send_video_fcm_notifications(video)
+    clip_push_executor.submit(
+        _send_clip_push, video, _send_web_push_for_video, send_video_fcm_notifications
+    )
 
 
 def _notify_new_video_from_id(video_id: int):
@@ -278,6 +308,7 @@ def _send_web_push_for_reel(reel):
                 vapid_private_key=private_key,
                 vapid_claims={"sub": subject},
                 ttl=86400,
+                timeout=10,
             )
         except WebPushException as exc:
             status_code = getattr(getattr(exc, "response", None), "status_code", None)
@@ -291,8 +322,9 @@ def _send_web_push_for_reel(reel):
 def _notify_new_reel(reel):
     """Send all notification channels for a newly published reel."""
     _create_reel_notification(reel)
-    _send_web_push_for_reel(reel)
-    send_reel_fcm_notifications(reel)
+    clip_push_executor.submit(
+        _send_clip_push, reel, _send_web_push_for_reel, send_reel_fcm_notifications
+    )
 
 
 def _notify_new_reel_from_id(reel_id: int):
@@ -982,7 +1014,7 @@ class VideoContentViewSet(viewsets.ModelViewSet):
             )
         slug = data.get("slug") or slugify(data.get("title_en", "")) or "video"
         slug = _unique_slug(VideoContent, slug[:320])
-        video = serializer.save(slug=slug)
+        video = _save_clip(serializer, slug=slug)
         # Send notifications when a video is published
         if getattr(video, "status", None) == ContentStatus.PUBLISHED:
             try:
@@ -1007,9 +1039,9 @@ class VideoContentViewSet(viewsets.ModelViewSet):
         slug = data.get("slug") or (instance and instance.slug)
         if slug and instance:
             slug = _unique_slug(VideoContent, slug[:320], exclude_pk=instance.pk)
-            video = serializer.save(slug=slug)
+            video = _save_clip(serializer, slug=slug)
         else:
-            video = serializer.save()
+            video = _save_clip(serializer)
             
         if not was_published and getattr(video, "status", None) == ContentStatus.PUBLISHED:
             try:
@@ -1118,7 +1150,7 @@ class ReelContentViewSet(viewsets.ModelViewSet):
             )
         slug = data.get("slug") or slugify(data.get("title_en", "")) or "reel"
         slug = _unique_slug(ReelContent, slug[:320])
-        reel = serializer.save(slug=slug)
+        reel = _save_clip(serializer, slug=slug)
         # Send notifications when a reel is published
         if getattr(reel, "status", None) == ContentStatus.PUBLISHED:
             try:
@@ -1143,9 +1175,9 @@ class ReelContentViewSet(viewsets.ModelViewSet):
         slug = data.get("slug") or (instance and instance.slug)
         if slug and instance:
             slug = _unique_slug(ReelContent, slug[:320], exclude_pk=instance.pk)
-            reel = serializer.save(slug=slug)
+            reel = _save_clip(serializer, slug=slug)
         else:
-            reel = serializer.save()
+            reel = _save_clip(serializer)
 
         if not was_published and getattr(reel, "status", None) == ContentStatus.PUBLISHED:
             try:

@@ -1,5 +1,8 @@
-from django.test import TestCase
+from tempfile import TemporaryDirectory
+
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
+from django.urls import reverse
 from rest_framework.test import APITestCase, APIClient
 from rest_framework import status
 from .models import Reel, ReelCategory, ReelTag
@@ -12,6 +15,8 @@ class ReelModelTest(TestCase):
     """Test Reel model"""
     
     def setUp(self):
+        media_dir = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_dir))
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
@@ -60,6 +65,8 @@ class ReelAPITest(APITestCase):
     """Test Reel API endpoints"""
     
     def setUp(self):
+        media_dir = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_dir))
         self.client = APIClient()
         self.user = User.objects.create_user(
             username='testuser',
@@ -91,13 +98,13 @@ class ReelAPITest(APITestCase):
     
     def test_list_published_reels(self):
         """Test listing published reels"""
-        response = self.client.get('/api/reels/reels/')
+        response = self.client.get(reverse("reels-new-list"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data['results']), 1)
     
     def test_create_reel_anonymous(self):
         """Test creating reel as anonymous user"""
-        response = self.client.post('/api/reels/reels/', {})
+        response = self.client.post(reverse("reels-new-list"), {})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
     
     def test_create_reel_authenticated(self):
@@ -117,7 +124,7 @@ class ReelAPITest(APITestCase):
             'primary_language': 'en'
         }
         
-        response = self.client.post('/api/reels/reels/', data, format='multipart')
+        response = self.client.post(reverse("reels-new-list"), data, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['title_en'], 'New Reel')
 

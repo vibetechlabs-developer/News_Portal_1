@@ -94,7 +94,7 @@ export function CommentModal({
                                 <div className="flex-1">
                                     <div className="flex items-baseline gap-2">
                                         <span className="font-semibold text-sm">
-                                            {(comment as any).guest_name || (
+                                            {comment.guest_name || (
                                                 typeof comment.user === 'object' && comment.user
                                                     ? `${comment.user.first_name || 'User'} ${comment.user.last_name || ''}`.trim()
                                                     : 'Guest'
